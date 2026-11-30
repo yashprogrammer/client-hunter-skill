@@ -1,0 +1,120 @@
+<!-- Client Hunter chat widget. Paste at the end of a demo page, after replacing {{VARS}} and {{CONFIG}}.
+     {{VARS}}: CSS custom properties for the wrapper, e.g. --cb-accent:#2A1711;--cb-accent-ink:#FBE9E6;--cb-soft:#FBF1F0;--cb-soft-ink:#2A1711;--cb-surface:#fff;--cb-ink:#2A1711;--cb-muted:#6B5A55;--cb-line:#E5D3D0;--cb-bg:#FBF1F0;--cb-bot:#fff;--cb-font:"Inter",system-ui,sans-serif
+     {{CONFIG}}: JSON with name, botName, initials, teaser, simNote, greeting, startChips[], handoffText, handoffLabel, fallback{a,handoff,chips[]}, intents[{k(regex string),a,chips[],handoff}], areas[] (optional), areaIntent (optional, uses {area}), demo[] (questions for the scripted playback).
+     Every class and id is prefixed cb- so it cannot clash with the host page. Answers must only use public facts. Anything unknown goes to the fallback and a handoff. -->
+<style>
+.cb-root { {{VARS}} }
+.cb-root, .cb-root * { box-sizing: border-box; }
+.cb-launch { position: fixed; z-index: 2147483000; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: var(--cb-font); }
+.cb-teaser { background: var(--cb-surface); color: var(--cb-ink); border: 1px solid var(--cb-line); border-radius: 14px 14px 4px 14px; padding: 10px 14px; font-size: 14px; line-height: 1.4; max-width: 230px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
+.cb-play { font: 600 13px var(--cb-font); background: var(--cb-soft); color: var(--cb-soft-ink); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.cb-fab { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--cb-accent); color: var(--cb-accent-ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 12px 28px -10px rgba(0,0,0,.5); position: relative; }
+.cb-fab::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--cb-accent); opacity: 0; animation: cb-ring 2.4s ease-out infinite; }
+@keyframes cb-ring { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.25); opacity: 0; } }
+.cb-fab svg { width: 26px; height: 26px; }
+.cb-panel { position: fixed; z-index: 2147483001; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); width: min(390px, calc(100vw - 24px)); height: min(600px, calc(100vh - 40px)); background: var(--cb-bg); color: var(--cb-ink); border-radius: 18px; border: 1px solid var(--cb-line); box-shadow: 0 30px 70px -20px rgba(0,0,0,.55); display: flex; flex-direction: column; overflow: hidden; transform-origin: bottom right; animation: cb-pop .28s cubic-bezier(.23,1,.32,1); font: 15px/1.5 var(--cb-font); }
+.cb-panel[hidden], .cb-launch[hidden] { display: none; }
+@keyframes cb-pop { from { transform: scale(.92) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cb-head { background: var(--cb-accent); color: var(--cb-accent-ink); padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+.cb-av { width: 38px; height: 38px; border-radius: 50%; background: var(--cb-accent-ink); color: var(--cb-accent); display: grid; place-items: center; font: 700 14px var(--cb-font); flex: none; position: relative; }
+.cb-av i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #2BC16B; border: 2px solid var(--cb-accent); }
+.cb-head b { display: block; font: 600 15px/1.2 var(--cb-font); }
+.cb-head small { opacity: .85; font-size: 12px; }
+.cb-x { margin-left: auto; background: transparent; border: 0; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+.cb-sim { background: var(--cb-soft); color: var(--cb-soft-ink); font-size: 11.5px; padding: 6px 14px; text-align: center; }
+.cb-log { flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+.cb-m { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; animation: cb-rise .25s ease; }
+@keyframes cb-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cb-bot { background: var(--cb-bot); color: var(--cb-ink); border-bottom-left-radius: 4px; align-self: flex-start; }
+.cb-me { background: var(--cb-accent); color: var(--cb-accent-ink); border-bottom-right-radius: 4px; align-self: flex-end; }
+.cb-meta { font-size: 11px; color: var(--cb-muted); align-self: flex-end; margin-top: -4px; }
+.cb-typing { display: inline-flex; gap: 4px; padding: 14px; background: var(--cb-bot); border-radius: 16px; border-bottom-left-radius: 4px; align-self: flex-start; }
+.cb-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--cb-muted); animation: cb-bounce 1.1s infinite ease-in-out; }
+.cb-typing i:nth-child(2) { animation-delay: .15s; } .cb-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes cb-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+.cb-caret { display: inline-block; width: 2px; height: 1em; background: currentColor; vertical-align: text-bottom; margin-left: 1px; animation: cb-blink 1s steps(2) infinite; }
+@keyframes cb-blink { 50% { opacity: 0; } }
+.cb-chips { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; animation: cb-rise .25s ease; }
+.cb-chip { background: transparent; color: var(--cb-accent); border: 1.5px solid var(--cb-accent); border-radius: 999px; padding: 6px 12px; font: 500 13px var(--cb-font); cursor: pointer; }
+.cb-chip:hover { background: var(--cb-accent); color: var(--cb-accent-ink); }
+.cb-hand { align-self: flex-start; background: var(--cb-surface); border: 1px solid var(--cb-line); border-radius: 12px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 8px; max-width: 86%; animation: cb-rise .25s ease; }
+.cb-hand button { background: #1FAF54; color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font: 600 13px var(--cb-font); cursor: default; }
+.cb-hand small { color: var(--cb-muted); }
+.cb-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--cb-line); background: var(--cb-surface); }
+.cb-form input { flex: 1; min-width: 0; border: 1px solid var(--cb-line); background: var(--cb-bg); color: var(--cb-ink); border-radius: 999px; padding: 10px 14px; font: 15px var(--cb-font); }
+.cb-form button { border: 0; background: var(--cb-accent); color: var(--cb-accent-ink); width: 42px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.cb-form button svg { width: 18px; height: 18px; }
+.cb-root :focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+@media (max-width: 520px) { .cb-panel { right: 0; bottom: 0; width: 100vw; height: 100dvh; border-radius: 0; } }
+@media (prefers-reduced-motion: reduce) { .cb-root * { animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="cb-root">
+  <div class="cb-launch" id="cb-launch">
+    <div class="cb-teaser" id="cb-teaser"></div>
+    <button class="cb-play" id="cb-play" type="button">Play demo chat</button>
+    <button class="cb-fab" id="cb-fab" type="button" aria-label="Open chat assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button>
+  </div>
+  <section class="cb-panel" id="cb-panel" hidden aria-label="Chat assistant">
+    <div class="cb-head"><div class="cb-av" id="cb-av"><i></i></div><div><b id="cb-name"></b><small>Replies instantly</small></div><button class="cb-x" id="cb-close" type="button" aria-label="Close chat">×</button></div>
+    <div class="cb-sim" id="cb-sim"></div>
+    <div class="cb-log" id="cb-log" role="log" aria-live="polite"></div>
+    <form class="cb-form" id="cb-form"><input id="cb-msg" autocomplete="off" placeholder="Type your question" aria-label="Your question"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></form>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var C = {{CONFIG}};
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  $("cb-teaser").textContent = C.teaser; $("cb-name").textContent = C.botName; $("cb-av").insertAdjacentText("afterbegin", C.initials); $("cb-sim").textContent = C.simNote;
+  var token = 0, busy = false, opened = false, log = $("cb-log");
+  function now() { return new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); }
+  function scroll() { log.scrollTop = log.scrollHeight; }
+  function sleep(ms, t) { return new Promise(function (res, rej) { setTimeout(function () { t === token ? res() : rej("cancel"); }, ms); }); }
+  function el(cls, html) { var d = document.createElement("div"); d.className = cls; if (html != null) d.innerHTML = html; return d; }
+  function add(n) { log.appendChild(n); scroll(); return n; }
+  function userMsg(text) { add(el("cb-m cb-me", esc(text))); add(el("cb-meta", now() + " · Seen")); }
+  function chips(list) { if (!list || !list.length) return; var w = el("cb-chips"); list.forEach(function (c) { var b = document.createElement("button"); b.type = "button"; b.className = "cb-chip"; b.textContent = c; b.onclick = function () { ask(c); }; w.appendChild(b); }); add(w); }
+  function clearChips() { Array.prototype.forEach.call(log.querySelectorAll(".cb-chips"), function (n) { n.remove(); }); }
+  async function botSay(text, o, t) {
+    var ty = add(el("cb-typing", "<i></i><i></i><i></i>"));
+    await sleep(Math.min(1900, 650 + text.length * 7), t);
+    ty.remove();
+    var b = add(el("cb-m cb-bot", "")), words = text.split(/(\s+)/), out = "";
+    for (var i = 0; i < words.length; i++) { out += words[i]; b.innerHTML = esc(out) + '<span class="cb-caret"></span>'; scroll(); if (/\S/.test(words[i])) await sleep(34, t); }
+    b.textContent = text; scroll();
+    if (o && o.handoff) add(el("cb-hand", "<span>" + esc(C.handoffText) + "</span><button type=\"button\">" + esc(C.handoffLabel) + "</button><small>Demo only. This button does nothing.</small>"));
+    if (o && o.chips) chips(o.chips);
+  }
+  function match(q) {
+    var l = q.toLowerCase();
+    if (C.areaIntent && C.areas) for (var a = 0; a < C.areas.length; a++) if (l.indexOf(C.areas[a].toLowerCase()) >= 0) return { a: C.areaIntent.replace("{area}", C.areas[a]), chips: C.startChips.slice(0, 2) };
+    for (var i = 0; i < C.intents.length; i++) if (new RegExp(C.intents[i].k, "i").test(l)) return C.intents[i];
+    return C.fallback;
+  }
+  async function ask(text) { if (busy) return; busy = true; var t = ++token; clearChips(); try { userMsg(text); await sleep(450, t); var r = match(text); await botSay(r.a, r, t); } catch (e) { if (e !== "cancel") throw e; } busy = false; }
+  async function start() { var t = ++token; busy = true; log.innerHTML = ""; try { await botSay(C.greeting, { chips: C.startChips }, t); } catch (e) {} busy = false; }
+  function openChat() { $("cb-panel").hidden = false; $("cb-launch").hidden = true; if (!opened) { opened = true; start(); } }
+  $("cb-fab").onclick = openChat;
+  $("cb-close").onclick = function () { token++; busy = false; $("cb-panel").hidden = true; $("cb-launch").hidden = false; };
+  $("cb-form").onsubmit = function (e) { e.preventDefault(); var v = $("cb-msg").value.trim(); if (!v) return; $("cb-msg").value = ""; ask(v); };
+  async function play() {
+    $("cb-panel").hidden = false; $("cb-launch").hidden = true; opened = true;
+    var t = ++token; busy = true; log.innerHTML = ""; $("cb-msg").value = "";
+    try {
+      await botSay(C.greeting, null, t); await sleep(700, t);
+      for (var i = 0; i < C.demo.length; i++) {
+        var q = C.demo[i];
+        for (var k = 1; k <= q.length; k++) { $("cb-msg").value = q.slice(0, k); await sleep(38, t); }
+        await sleep(350, t); $("cb-msg").value = ""; userMsg(q); await sleep(450, t);
+        var r = match(q); await botSay(r.a, { handoff: r.handoff, chips: i === C.demo.length - 1 ? C.startChips : null }, t); await sleep(1100, t);
+      }
+    } catch (e) { if (e !== "cancel") throw e; }
+    busy = false;
+  }
+  $("cb-play").onclick = play;
+})();
+</script>

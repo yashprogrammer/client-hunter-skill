@@ -1,0 +1,7 @@
+{
+  "name": "client-hunter",
+  "version": "1.0.0",
+  "description": "Find local businesses with no website, build demo sites with a simulated chat assistant, and draft outreach. Never sends anything.",
+  "author": { "name": "Yash Patil" },
+  "license": "MIT"
+}
