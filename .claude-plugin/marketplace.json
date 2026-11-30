@@ -5,7 +5,7 @@
     {
       "name": "client-hunter",
       "source": "./plugins/client-hunter",
-      "description": "Find local businesses with good reviews and no website on Google Maps, build each a demo site with a simulated chat assistant, and draft the outreach message."
+      "description": "Find local businesses with good reviews and no website on Google Maps, build demo sites for the top 2 with cost and time estimates and a simulated chat assistant, and draft the outreach messages."
     }
   ]
 }
