@@ -10,7 +10,7 @@ A Claude skill for freelancers. Give it a business type and a city, for example 
 ## Install (Claude Code / Claude desktop app, Code tab)
 
 ```
-/plugin marketplace add yashrootent/client-hunter-skill
+/plugin marketplace add yashprogrammer/client-hunter-skill
 /plugin install client-hunter@client-hunter
 ```
 
@@ -18,11 +18,12 @@ Or copy `plugins/client-hunter/skills/client-hunter/` into `~/.claude/skills/`. 
 
 Then start a new session and run `/client-hunter Find <business type> in <city> with good reviews but no website.` If it isn't listed, try `/client-hunter:client-hunter`.
 
-Already installed an earlier version? Run these in a terminal, then start a new session:
+Installed it earlier from `yashrootent/client-hunter-skill`? Switch to this repo by running these in a terminal, then start a new session:
 
 ```
-claude plugin marketplace update client-hunter
-claude plugin update client-hunter@client-hunter
+claude plugin marketplace remove client-hunter
+claude plugin marketplace add yashprogrammer/client-hunter-skill
+claude plugin install client-hunter@client-hunter
 ```
 
 ## Needs
